@@ -305,7 +305,7 @@ function totals(){
     return {id:id,name:d[0],pack:d[1],unit:d[2],size:d[3],need:amt,packs:pk,price:pk*IP[id],menus:Object.keys(t[id].menus).length};
   });
   list.sort(function(a,b){return b.menus-a.menus||a.name.localeCompare(b.name,'ko');});
-  /* 사용자가 "안 사요"로 뺀 재료(S.skip)는 목록과 합계에서 제외하고 out에 따로 둔다. */
+  /* 사용자가 뺀 재료(S.skip)는 목록과 합계에서 제외하고 out에 따로 둔다. 이번 식단에만 적용되고 다음 식단을 짜면 비운다. */
   var sk=S.skip||{},out=list.filter(function(x){return sk[x.id];});
   list=list.filter(function(x){return !sk[x.id];});
   var pl=Object.keys(P).filter(function(p){return pan[p];});
@@ -358,7 +358,7 @@ function dayLabel(i){var d=dayDate(i);return {w:DAYN[d.getDay()],md:(d.getMonth(
 function roll(){
   var i=todayIdx();
   if(i>=0&&i<S.days)return;
-  build(true);S.got={};S.shopped=false;
+  build(true);S.got={};S.skip={};S.shopped=false;
   S.msg='지난 식단이 끝나서 새 식단을 짜 뒀어요.';
   save();
 }
@@ -474,7 +474,7 @@ function viewShop(){
   if(!t.list.length)h+='<p class="sub">살 재료가 없어요.</p>';
   h+='</div>';
   if(t.out.length){
-    h+='<h3>뺀 재료 <span class="sub" style="font-weight:500">· '+t.out.length+'개</span></h3><p class="sub" style="margin-top:-8px">다음 식단에서도 계속 빠져 있어요. 다시 사려면 되돌리세요.</p><div class="card">';
+    h+='<h3>뺀 재료 <span class="sub" style="font-weight:500">· '+t.out.length+'개</span></h3><p class="sub" style="margin-top:-8px">이번 식단에서만 빠져요. 다음 식단에서는 다시 나옵니다.</p><div class="card">';
     t.out.forEach(function(x){
       h+='<div class="item" style="cursor:default;align-items:center"><span class="body"><p class="nm" style="color:var(--sub)">'+x.name+' '+x.pack+(x.packs>1?' × '+x.packs:'')+'</p><p class="sub">약 '+won(x.price)+' 뺌</p></span><button class="btn" data-act="unskip" data-id="'+x.id+'" aria-label="'+x.name+' 되돌리기">되돌리기</button></div>';
     });
@@ -781,7 +781,7 @@ document.addEventListener('click',function(e){
   }
   if(act==='days'){S.days=parseInt(el.getAttribute('data-n'),10);build(false);S.msg='';}
   if(act==='regen'){build(true);S.got={};S.msg='';}
-  if(act==='newweek'){build(true);S.got={};S.shopped=false;S.msg='';save();location.hash='#plan';render();window.scrollTo(0,0);return;}
+  if(act==='newweek'){build(true);S.got={};S.skip={};S.shopped=false;S.msg='';save();location.hash='#plan';render();window.scrollTo(0,0);return;}
   if(act==='shopped'){S.shopped=true;save();location.hash='#today';render();window.scrollTo(0,0);return;}
   if(act==='copy'){
     var done=function(ok){var b=$('copyBtn');if(b)b.textContent=ok?'복사했어요':'복사가 막혀 있어요. 목록을 길게 눌러 복사하세요';};
