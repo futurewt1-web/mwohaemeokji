@@ -448,20 +448,33 @@ function viewPlan(){
   return h;
 }
 /* 오늘의 추천: 해 먹는 메뉴(R)와 시켜 먹는 메뉴(OUT)를 합쳐 하나를 골라 준다. 날씨·시간대·최근 기록을 반영.
-   OUT 필드: id, 이름, 끼니, 성격(s 국물, c 시원, f 기름진, l 가벼움, p 매운, n 야식) */
+   OUT 필드: id, 이름(맛·종류까지), 끼니, 성격(s 국물, c 시원, f 기름진, l 가벼움, p 매운, n 야식), 종류(지도 검색어로도 쓴다).
+   가게·상품 이름까지는 넣지 않는다(근처에 있는지 모르고, 광고처럼 보인다). */
 var OUT=[
-['o_chicken','치킨','ld','fn'],['o_pizza','피자','ld','fn'],['o_jjajang','짜장면','ld',''],['o_jjamppong','짬뽕','ld','sp'],
-['o_tangsu','탕수육','d','f'],['o_mara','마라탕','ld','sp'],['o_sushi','초밥','ld','cl'],['o_donkatsu','돈가스','ld','f'],
-['o_burger','햄버거','ld','fn'],['o_jokbal','족발','d','n'],['o_bossam','보쌈','d',''],['o_samgyup','삼겹살','d','f'],
-['o_gukbap','돼지국밥','bld','s'],['o_sundae','순대국','bld','s'],['o_kalguksu','칼국수','ld','s'],['o_naengmyeon','냉면','ld','c'],
-['o_pho','쌀국수','ld','s'],['o_ramen','일본 라멘','ld','s'],['o_udon','우동','ld','s'],['o_gimbap','김밥','bl','l'],
-['o_bibimbap','비빔밥','ld','l'],['o_salad','샐러드','bld','cl'],['o_sandwich','샌드위치','bl','l'],['o_jjimdak','찜닭','d','p'],
-['o_dakbal','닭발','d','pn'],['o_gopchang','곱창','d','fn'],['o_gamjatang','감자탕','d','s'],['o_seolleong','설렁탕','bld','s'],
-['o_hoe','회','d','c'],['o_salmon','연어덮밥','ld','c'],['o_kongguksu','콩국수','l','c'],['o_bunsik','분식 세트','ld','pn']
+['o_fried','후라이드치킨','ld','fn','치킨'],['o_yangnyeom','양념치킨','ld','fn','치킨'],['o_ganjang','간장치킨','ld','fn','치킨'],['o_banban','반반치킨','ld','fn','치킨'],
+['o_pepperoni','페퍼로니 피자','ld','fn','피자'],['o_bulgogipizza','불고기 피자','ld','fn','피자'],['o_goguma','고구마 피자','ld','fn','피자'],['o_combi','콤비네이션 피자','ld','fn','피자'],
+['o_jjajang','짜장면','ld','','중국집'],['o_jjamppong','짬뽕','ld','sp','중국집'],['o_bokkeumbap','중국집 볶음밥','ld','','중국집'],['o_tangsu','탕수육','d','f','중국집'],
+['o_mara','마라탕','ld','sp','마라탕'],['o_xiangguo','마라샹궈','d','p','마라탕'],
+['o_sushi','초밥','ld','cl','초밥'],['o_salmon','연어덮밥','ld','c','덮밥'],['o_gyudon','규동','ld','','덮밥'],['o_tendon','텐동','ld','f','덮밥'],
+['o_deungsim','등심돈가스','ld','f','돈가스'],['o_cheesekatsu','치즈돈가스','ld','f','돈가스'],
+['o_ramen','돈코츠 라멘','ld','s','라멘'],['o_udon','우동','ld','s','우동'],['o_hoe','모둠회','d','c','횟집'],
+['o_cheeseburger','치즈버거','ld','fn','햄버거'],['o_bulgogiburger','불고기버거','ld','fn','햄버거'],['o_chickenburger','치킨버거','ld','fn','햄버거'],
+['o_jokbal','족발','d','n','족발'],['o_bossam','보쌈','d','','보쌈'],['o_samgyup','삼겹살','d','f','삼겹살'],
+['o_gukbap','돼지국밥','bld','s','국밥'],['o_sundae','순대국','bld','s','국밥'],['o_seolleong','설렁탕','bld','s','국밥'],['o_gamjatang','감자탕','d','s','국밥'],['o_haejang','뼈해장국','bld','s','국밥'],
+['o_kalguksu','칼국수','ld','s','칼국수'],['o_mulnaeng','물냉면','ld','c','냉면'],['o_bibimnaeng','비빔냉면','ld','cp','냉면'],
+['o_pho','쌀국수','ld','s','쌀국수'],['o_kongguksu','콩국수','l','c','콩국수'],
+['o_gimbap','김밥','bl','l','분식'],['o_tteoktwi','떡볶이와 튀김','ld','pn','분식'],['o_rabokki','라볶이','ld','pn','분식'],
+['o_bibimbap','비빔밥','ld','l','비빔밥'],['o_salad','샐러드','bld','cl','샐러드'],['o_sandwich','샌드위치','bl','l','샌드위치'],
+['o_jjimdak','찜닭','d','p','찜닭'],['o_dakbal','닭발','d','pn','닭발'],['o_gopchang','곱창','d','fn','곱창'],
+['o_burrito','부리또','ld','','부리또'],['o_jpcurry','일본식 카레','ld','','카레'],['o_cream','크림 파스타','ld','','파스타'],
+['o_agu','아구찜','d','p','아구찜'],['o_yangkkochi','양꼬치','d','fn','양꼬치']
 ];
-var MM={};
-R.forEach(function(r){MM[r.id]={id:r.id,name:r.name,meals:r.meals,r:r,tags:(r.cat==='stew'||r.id==='ramen'?'s':'')+(r.cat==='fry'?'f':'')+(r.cat==='light'?'l':'')+(r.id==='tteokbokki'?'p':'')};});
-OUT.forEach(function(a){MM[a[0]]={id:a[0],name:a[1],meals:a[2],out:true,tags:a[3]};});
+var MM={},GN={};
+R.forEach(function(r){MM[r.id]={id:r.id,name:r.name,meals:r.meals,r:r,g:r.id,tags:(r.cat==='stew'||r.id==='ramen'?'s':'')+(r.cat==='fry'?'f':'')+(r.cat==='light'?'l':'')+(r.id==='tteokbokki'?'p':'')};});
+OUT.forEach(function(a){MM[a[0]]={id:a[0],name:a[1],meals:a[2],out:true,tags:a[3],g:a[4]};});
+Object.keys(MM).forEach(function(id){GN[MM[id].g]=(GN[MM[id].g]||0)+1;});
+S.log=S.log.filter(function(e){return MM[e.id];});
+function josa(w,a,b){var c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b);}
 function nowMeal(){var h=new Date().getHours();return h<4?'n':h<10?'b':h<15?'l':h<21?'d':'n';}
 var MEALQ={b:'오늘 아침은',l:'오늘 점심은',d:'오늘 저녁은',n:'야식으로는'};
 /* 날씨: S.wx={t 기온, code 날씨 코드, rain 강수량, at 받은 시각}. 3시간 지난 값은 쓰지 않는다. */
@@ -492,18 +505,23 @@ function recReason(m){
   if(m.r&&m.r.isNew)return '익숙한 재료로 만드는 새로운 메뉴예요';
   return S.log.length?'최근에 안 먹은 메뉴예요':'';
 }
-function recPick(meal,seen){
+/* seen: 이미 보여 준 메뉴, ng: 오늘 싫다고 한 종류(치킨 전체 등), only: 이 종류 안에서만 고르기 */
+function recPick(meal,seen,ng,only){
   var pool=meal==='n'?'d':meal,k=wxKind(wxNow());
+  ng=ng||[];
   var recent={},never={};
   S.log.slice(0,5).forEach(function(e){recent[e.id]=1;});
   S.log.slice().reverse().forEach(function(e){if(e.rate==='never')never[e.id]=1;else if(e.rate)delete never[e.id];});
-  var all=Object.keys(MM).map(function(id){return MM[id];}).filter(function(m){return m.meals.indexOf(pool)>=0&&!never[m.id];});
-  var c=all.filter(function(m){return seen.indexOf(m.id)<0&&!recent[m.id];});
-  if(!c.length)c=all.filter(function(m){return seen.indexOf(m.id)<0;});
+  var all=Object.keys(MM).map(function(id){return MM[id];}).filter(function(m){return m.meals.indexOf(pool)>=0&&!never[m.id]&&(!only||m.g===only);});
+  var fresh=function(m){return seen.indexOf(m.id)<0;},okg=function(m){return ng.indexOf(m.g)<0;};
+  var c=all.filter(function(m){return fresh(m)&&okg(m)&&!recent[m.id];});
+  if(!c.length)c=all.filter(function(m){return fresh(m)&&okg(m);});
+  if(!c.length)c=all.filter(fresh);
   if(!c.length)c=all;
-  /* 가중치를 준 제비뽑기: 날씨에 맞는 메뉴가 더 자주 나오되, 그것만 나오지는 않게 한다. */
+  if(!c.length)return '';
+  /* 가중치를 준 제비뽑기: 날씨에 맞는 메뉴가 더 자주 나오되 그것만 나오지는 않게 한다. 맛이 여러 개인 종류(치킨 4개)가 지나치게 자주 나오지 않게 나눈다. */
   var ws=c.map(function(m){
-    var t=m.tags,w=1;
+    var t=m.tags,w=1/Math.pow(GN[m.g]||1,0.7);
     if((k==='rain'||k==='snow'||k==='cold')&&t.indexOf('s')>=0)w*=2.5;
     if(k==='hot'&&t.indexOf('c')>=0)w*=3;
     if(k==='hot'&&t.indexOf('s')>=0)w*=0.4;
@@ -515,30 +533,38 @@ function recPick(meal,seen){
   for(var q=0;q<c.length;q++){x-=ws[q];if(x<=0){best=c[q];break;}}
   return best.id;
 }
-/* S.rec={day, meal, id, seen[], done}. 날짜나 끼니가 바뀌면 새로 고른다. 장을 봐 둔 식단이 있으면 그 메뉴를 먼저 내놓는다. */
+/* S.rec={day, meal, id, seen[], ng[], done}. 날짜나 끼니가 바뀌면 새로 고른다. 장을 봐 둔 식단이 있으면 그 메뉴를 먼저 내놓는다. */
 function recNow(){
   var meal=nowMeal(),d=day0();
-  if(S.rec&&S.rec.day===d&&S.rec.meal===meal&&MM[S.rec.id])return S.rec;
+  if(S.rec&&S.rec.day===d&&S.rec.meal===meal&&MM[S.rec.id]&&S.rec.ng)return S.rec;
   var id='',why='';
   if(S.shopped&&meal!=='n'){
     var ti=todayIdx(),sl=S.plan.filter(function(s){return s.day===ti&&s.meal===meal;})[0];
     if(sl&&!S.log.some(function(e){return e.id===sl.id&&sameDay(e.t,Date.now());})){id=sl.id;why='장 봐 둔 재료로 바로 만들 수 있어요';}
   }
   if(!id)id=recPick(meal,[]);
-  S.rec={day:d,meal:meal,id:id,seen:[id],done:'',why:why};
+  S.rec={day:d,meal:meal,id:id,seen:[id],ng:[],done:'',why:why};
   save();
   return S.rec;
 }
-function recNext(){
-  var r=recNow();
+/* 다른 거 추천: 지금 종류(예: 치킨 전체)는 오늘 다시 내놓지 않는다. same=true 면 같은 종류 안에서 다른 맛. */
+function recNext(same){
+  var r=recNow(),g=MM[r.id].g;
   var pool=r.meal==='n'?'d':r.meal,n=Object.keys(MM).filter(function(id){return MM[id].meals.indexOf(pool)>=0;}).length;
-  if(r.seen.length>=n)r.seen=[r.id];
-  r.id=recPick(r.meal,r.seen);r.seen.push(r.id);r.done='';r.why='';
+  if(r.seen.length>=n){r.seen=[r.id];r.ng=[];}
+  if(!same&&r.ng.indexOf(g)<0)r.ng.push(g);
+  r.id=recPick(r.meal,r.seen,r.ng,same?g:'')||r.id;
+  if(r.seen.indexOf(r.id)<0)r.seen.push(r.id);
+  r.done='';r.why='';
   save();
 }
-function mapLinks(name){
-  var q=encodeURIComponent(name);
-  return '<a class="btn wide" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/'+q+'">카카오맵에서 근처 '+name+' 찾기</a>'+
+function sibLeft(r){
+  var m=MM[r.id],pool=r.meal==='n'?'d':r.meal;
+  return Object.keys(MM).some(function(id){var o=MM[id];return o.g===m.g&&o.id!==m.id&&o.meals.indexOf(pool)>=0&&r.seen.indexOf(id)<0;});
+}
+function mapLinks(word){
+  var q=encodeURIComponent(word);
+  return '<a class="btn wide" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/'+q+'">카카오맵에서 근처 '+word+' 찾기</a>'+
          '<a class="btn wide" target="_blank" rel="noopener" href="https://map.naver.com/p/search/'+q+'">네이버 지도에서 찾기</a>';
 }
 function viewToday(){
@@ -548,13 +574,14 @@ function viewToday(){
   if(m.r)h+='<div class="nums"><div><small>걸리는 시간</small><b>'+m.r.min+'분</b></div><div><small>난이도</small><b>'+m.r.level+'</b></div><div><small>재료</small><b>'+m.r.ing.length+'가지</b></div></div>';
   if(rec.done==='out'){
     h+='<p class="msg" role="status">'+m.name+'(으)로 정했어요. 기록에도 남겼어요.</p>';
-    h+='<button class="btn primary wide tall" data-act="ncopy" id="ncopyBtn">메뉴 이름 복사하기</button>'+mapLinks(m.name);
+    h+='<button class="btn primary wide tall" data-act="ncopy" id="ncopyBtn">메뉴 이름 복사하기</button>'+mapLinks(m.out?m.g:m.name);
     h+='<p class="note">배달 앱을 열어 붙여 넣으면 바로 검색할 수 있어요. 배달 앱을 검색 화면으로 바로 여는 것은 아직 안 됩니다.</p>';
     h+='<button class="textlink" data-act="alt">마음이 바뀌었어요 · 다른 거 추천</button>';
   }else{
     h+='<div class="row">'+(m.r?'<button class="btn primary tall" style="flex:1" data-act="open" data-id="'+m.id+'">해 먹기</button>':'')+
        '<button class="btn tall'+(m.r?'':' primary')+'" style="flex:1" data-act="order">'+(m.r?'시켜 먹기':'이걸로 시켜 먹기')+'</button></div>';
     h+='<button class="btn wide tall" data-act="alt">다른 거 추천</button>';
+    if(m.out&&sibLeft(rec))h+='<button class="textlink" style="align-self:center" data-act="alt2">'+josa(m.g,'은','는')+' 좋은데 다른 걸로</button>';
   }
   h+='</div>'+msgTag();
   if(!w)h+='<div class="strip"><p>날씨를 반영할까요?<b style="font-size:15px;font-weight:600">비 오는 날엔 국물처럼 골라 드려요</b></p><button class="btn" data-act="wx" id="wxBtn">위치 허용</button></div>';
@@ -908,6 +935,7 @@ document.addEventListener('click',function(e){
   if(act==='skip'){var sid=el.getAttribute('data-id');S.skip[sid]=true;delete S.got[sid];S.undo=sid;}
   if(act==='unskip'){delete S.skip[el.getAttribute('data-id')];S.undo='';}
   if(act==='alt'){recNext();S.msg='';}
+  if(act==='alt2'){recNext(true);S.msg='';}
   if(act==='order'){var rc=recNow();if(!rc.done){rc.done='out';record(rc.id,true);}S.msg='';}
   if(act==='wx'){wxAsk();return;}
   if(act==='ncopy'){
