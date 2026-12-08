@@ -55,7 +55,7 @@ h3 a{text-decoration:none}
 .btn.wide{width:100%;padding:13px;font-size:15.5px;white-space:normal;text-align:center}
 .btn.tall{font-size:16px;min-height:52px}
 .btn:active{opacity:.7}
-.x{align-self:flex-start;border:0;background:none;padding:10px 0;font-size:14px;font-weight:600;color:var(--sub);min-height:44px}
+.x{position:sticky;top:0;z-index:3;align-self:stretch;text-align:left;background:var(--bg);border:0;border-bottom:1px solid var(--ink);margin:0 -20px;padding:0 20px;font-size:17px;font-weight:800;color:var(--ink);min-height:54px}
 .row{display:flex;gap:8px;align-items:center}
 .row.wrap{flex-wrap:wrap}
 .tag{display:inline-block;font-size:11px;font-weight:700;background:var(--accent);color:var(--on-accent);border-radius:3px;padding:1px 6px;white-space:nowrap;vertical-align:middle;line-height:1.5}
@@ -135,13 +135,13 @@ nav.tabs a{flex:1;text-align:center;padding:15px 0 16px;text-decoration:none;col
 nav.tabs a[aria-current="page"]{color:var(--ink);font-weight:800;box-shadow:inset 0 2px 0 var(--ink)}
 
 .sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:5;overscroll-behavior:contain}
-.sheet .in{max-width:480px;margin:0 auto;padding:6px 20px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+.sheet .in{max-width:480px;margin:0 auto;padding:0 20px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
 .sheet[hidden]{display:none}
 .count{font-size:13px;font-weight:600;color:var(--sub);display:flex;justify-content:space-between}
 .bar{height:3px;background:var(--line);margin-top:-10px}
 .bar i{display:block;height:100%;background:var(--ink)}
 .bigstep{font-size:24px;line-height:1.5;margin:0;min-height:190px;font-weight:600;letter-spacing:-.02em}
-.timerbar{position:sticky;top:8px;z-index:2;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 10px 10px 16px}
+.timerbar{position:sticky;top:62px;z-index:2;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 10px 10px 16px}
 .timerbar[hidden]{display:none}
 .timerbar .clock{font-size:28px;font-weight:800;line-height:1;letter-spacing:-.02em}
 .timerbar .lab{flex:1;font-size:13px;opacity:.75;color:inherit;margin:0;font-weight:500}
@@ -671,7 +671,7 @@ function buyQueue(){
     .concat(t.pantry.filter(function(p){return !S.have[p];}).map(function(p){return {key:'p:'+p,id:p,name:P[p],pan:true};}));
 }
 function renderBuy(msg){
-  var n=B.q.length,h='<button class="x" data-act="close">닫기</button>';
+  var n=B.q.length,h='<button class="x" data-act="close" aria-label="뒤로 가기">← 뒤로</button>';
   if(B.i>=n){
     var left=buyQueue().length;
     h+='<div class="head"><h2>'+(left?'끝까지 봤어요':'다 담았어요')+'</h2>';
@@ -719,7 +719,7 @@ function askClose(){
 }
 function openSheet(id){
   var r=RM[id];
-  var h='<button class="x" data-act="close">닫기</button><div><p class="lab" style="margin-top:0">1인분'+(r.isNew?' <span class="tag">새 메뉴</span>':'')+'</p><h2 class="dish">'+r.name+'</h2></div>';
+  var h='<button class="x" data-act="close" aria-label="뒤로 가기">← 뒤로</button><div><p class="lab" style="margin-top:0">1인분'+(r.isNew?' <span class="tag">새 메뉴</span>':'')+'</p><h2 class="dish">'+r.name+'</h2></div>';
   h+='<div class="nums"><div><small>걸리는 시간</small><b>'+r.min+'분</b></div><div><small>난이도</small><b>'+r.level+'</b></div><div><small>재료</small><b>'+r.ing.length+'가지</b></div></div>';
   if(r.set)h+='<p class="sub" style="margin-top:-8px">차림: '+r.set+'</p>';
   h+='<button class="btn primary wide tall" data-act="cook" data-id="'+r.id+'">한 단계씩 요리하기</button>';
@@ -853,7 +853,7 @@ function wake(on){
 function renderCook(){
   var r=RM[C.id],n=r.steps.length,i=C.i;
   C.on=true;wake(true);
-  var h='<button class="x" data-act="close">닫기</button>';
+  var h='<button class="x" data-act="close" aria-label="뒤로 가기">← 뒤로</button>';
   h+='<p class="count"><span>'+r.name+'</span><span>'+(i===0?'재료 준비':i+' / '+n)+'</span></p><div class="bar"><i style="width:'+Math.round(i/n*100)+'%"></i></div>';
   h+='<div id="timerBar" class="timerbar" hidden></div>';
   if(i===0){
