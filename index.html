@@ -37,6 +37,7 @@ header.top{display:flex;align-items:baseline;justify-content:space-between;gap:1
 .brand{font-weight:800;font-size:15px;margin:0;letter-spacing:-.02em}
 .proto{font-size:12px;color:var(--sub);white-space:nowrap}
 #view{gap:26px}
+#view>.back:first-child{margin-top:-10px}
 h2{font-weight:800;font-size:28px;line-height:1.2;letter-spacing:-.035em;margin:0;text-wrap:balance}
 h3{font-size:13px;font-weight:700;color:var(--sub);margin:0;padding-bottom:8px;border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 h3 a,h3 span{font-weight:600}
@@ -55,6 +56,7 @@ h3 a{text-decoration:none}
 .btn.wide{width:100%;padding:13px;font-size:15.5px;white-space:normal;text-align:center}
 .btn.tall{font-size:16px;min-height:52px}
 .btn:active{opacity:.7}
+.back{align-self:flex-start;border:0;background:none;padding:0;margin-bottom:-12px;font-size:17px;font-weight:800;color:var(--ink);min-height:44px}
 .x{position:sticky;top:0;z-index:3;align-self:stretch;text-align:left;background:var(--bg);border:0;border-bottom:1px solid var(--ink);margin:0 -20px;padding:0 20px;font-size:17px;font-weight:800;color:var(--ink);min-height:54px}
 .row{display:flex;gap:8px;align-items:center}
 .row.wrap{flex-wrap:wrap}
@@ -569,14 +571,14 @@ function mapLinks(word){
 }
 function viewToday(){
   var rec=recNow(),m=MM[rec.id],L=dayLabel(todayIdx()),w=wxNow(),why=rec.why||recReason(m);
-  var h='<p class="sub" style="margin-bottom:-14px">'+L.md+' '+L.w+'요일'+(w?' · '+wxText(w):'')+'</p>';
+  var h=(rec.done==='out'?'<button class="back" data-act="undo" aria-label="다시 고르기">← 다시 고르기</button>':'')+'<p class="sub" style="margin-bottom:-14px">'+L.md+' '+L.w+'요일'+(w?' · '+wxText(w):'')+'</p>';
   h+='<div class="stack"><div><p class="lab">'+MEALQ[rec.meal]+(m.r&&m.r.isNew?' <span class="tag">새 메뉴</span>':'')+'</p><h2 class="dish">'+m.name+'</h2>'+(why?'<p class="sub" style="margin-top:6px">'+why+'</p>':'')+'</div>';
   if(m.r)h+='<div class="nums"><div><small>걸리는 시간</small><b>'+m.r.min+'분</b></div><div><small>난이도</small><b>'+m.r.level+'</b></div><div><small>재료</small><b>'+m.r.ing.length+'가지</b></div></div>';
   if(rec.done==='out'){
     h+='<p class="msg" role="status">'+m.name+'(으)로 정했어요. 기록에도 남겼어요.</p>';
     h+='<button class="btn primary wide tall" data-act="ncopy" id="ncopyBtn">메뉴 이름 복사하기</button>'+mapLinks(m.out?m.g:m.name);
     h+='<p class="note">배달 앱을 열어 붙여 넣으면 바로 검색할 수 있어요. 배달 앱을 검색 화면으로 바로 여는 것은 아직 안 됩니다.</p>';
-    h+='<button class="textlink" data-act="alt">마음이 바뀌었어요 · 다른 거 추천</button>';
+    h+='<button class="btn wide tall" data-act="alt">다른 거 추천</button>';
   }else{
     h+='<div class="row">'+(m.r?'<button class="btn primary tall" style="flex:1" data-act="open" data-id="'+m.id+'">해 먹기</button>':'')+
        '<button class="btn tall'+(m.r?'':' primary')+'" style="flex:1" data-act="order">'+(m.r?'시켜 먹기':'이걸로 시켜 먹기')+'</button></div>';
@@ -936,6 +938,7 @@ document.addEventListener('click',function(e){
   if(act==='unskip'){delete S.skip[el.getAttribute('data-id')];S.undo='';}
   if(act==='alt'){recNext();S.msg='';}
   if(act==='alt2'){recNext(true);S.msg='';}
+  if(act==='undo'){var ru=recNow();if(ru.done==='out'){if(S.log[0]&&S.log[0].id===ru.id&&S.log[0].out)S.log.shift();ru.done='';}S.msg='';}
   if(act==='order'){var rc=recNow();if(!rc.done){rc.done='out';record(rc.id,true);}S.msg='';}
   if(act==='wx'){wxAsk();return;}
   if(act==='ncopy'){
