@@ -381,7 +381,7 @@ function roll(){
 }
 
 var S=load()||{meals:['d'],days:7,plan:[],shopped:false,have:{},got:{}};
-S.log=(S.log||[]).filter(function(e){return RM[e.id];});
+S.log=(S.log||[]).filter(function(e){return RM[e.id]||/^o_/.test(e.id);});
 if(!S.budget)S.budget=0;
 if(!S.deliv)S.deliv=13000;
 if(!S.links)S.links={};
@@ -447,29 +447,139 @@ function viewPlan(){
   h+='<button class="btn wide" data-act="regen">식단 전체 다시 짜기</button></div>';
   return h;
 }
-function viewToday(){
-  var now=todayIdx(),L=dayLabel(now),t=totals();
-  var h='<p class="sub" style="margin-bottom:-14px">'+L.md+' '+L.w+'요일</p>';
-  S.plan.filter(function(s){return s.day===now;}).forEach(function(s){
-    var r=RM[s.id],ate=S.log.some(function(e){return e.id===r.id&&sameDay(e.t,Date.now());});
-    h+='<div class="stack"><div><p class="lab">오늘 '+MEALS[s.meal]+(r.isNew?' <span class="tag">새 메뉴</span>':'')+(ate?' <span class="tag ok">먹었어요</span>':'')+'</p><h2 class="dish">'+r.name+'</h2></div>'+
-       '<div class="nums"><div><small>걸리는 시간</small><b>'+r.min+'분</b></div><div><small>난이도</small><b>'+r.level+'</b></div><div><small>재료</small><b>'+r.ing.length+'가지</b></div></div>'+
-       '<div class="row"><button class="btn primary tall" style="flex:1" data-act="cook" data-id="'+r.id+'">요리 시작</button><button class="btn tall" data-act="swap" data-d="'+now+'" data-m="'+s.meal+'" aria-label="'+r.name+' 다른 메뉴로 바꾸기">바꿔 줘</button></div>'+
-       '<button class="textlink" data-act="open" data-id="'+r.id+'">재료와 만드는 법 미리 보기</button></div>';
+/* 오늘의 추천: 해 먹는 메뉴(R)와 시켜 먹는 메뉴(OUT)를 합쳐 하나를 골라 준다. 날씨·시간대·최근 기록을 반영.
+   OUT 필드: id, 이름, 끼니, 성격(s 국물, c 시원, f 기름진, l 가벼움, p 매운, n 야식) */
+var OUT=[
+['o_chicken','치킨','ld','fn'],['o_pizza','피자','ld','fn'],['o_jjajang','짜장면','ld',''],['o_jjamppong','짬뽕','ld','sp'],
+['o_tangsu','탕수육','d','f'],['o_mara','마라탕','ld','sp'],['o_sushi','초밥','ld','cl'],['o_donkatsu','돈가스','ld','f'],
+['o_burger','햄버거','ld','fn'],['o_jokbal','족발','d','n'],['o_bossam','보쌈','d',''],['o_samgyup','삼겹살','d','f'],
+['o_gukbap','돼지국밥','bld','s'],['o_sundae','순대국','bld','s'],['o_kalguksu','칼국수','ld','s'],['o_naengmyeon','냉면','ld','c'],
+['o_pho','쌀국수','ld','s'],['o_ramen','일본 라멘','ld','s'],['o_udon','우동','ld','s'],['o_gimbap','김밥','bl','l'],
+['o_bibimbap','비빔밥','ld','l'],['o_salad','샐러드','bld','cl'],['o_sandwich','샌드위치','bl','l'],['o_jjimdak','찜닭','d','p'],
+['o_dakbal','닭발','d','pn'],['o_gopchang','곱창','d','fn'],['o_gamjatang','감자탕','d','s'],['o_seolleong','설렁탕','bld','s'],
+['o_hoe','회','d','c'],['o_salmon','연어덮밥','ld','c'],['o_kongguksu','콩국수','l','c'],['o_bunsik','분식 세트','ld','pn']
+];
+var MM={};
+R.forEach(function(r){MM[r.id]={id:r.id,name:r.name,meals:r.meals,r:r,tags:(r.cat==='stew'||r.id==='ramen'?'s':'')+(r.cat==='fry'?'f':'')+(r.cat==='light'?'l':'')+(r.id==='tteokbokki'?'p':'')};});
+OUT.forEach(function(a){MM[a[0]]={id:a[0],name:a[1],meals:a[2],out:true,tags:a[3]};});
+function nowMeal(){var h=new Date().getHours();return h<4?'n':h<10?'b':h<15?'l':h<21?'d':'n';}
+var MEALQ={b:'오늘 아침은',l:'오늘 점심은',d:'오늘 저녁은',n:'야식으로는'};
+/* 날씨: S.wx={t 기온, code 날씨 코드, rain 강수량, at 받은 시각}. 3시간 지난 값은 쓰지 않는다. */
+function wxNow(){return S.wx&&Date.now()-S.wx.at<3*36e5?S.wx:null;}
+function wxKind(w){
+  if(!w)return '';
+  var c=w.code;
+  if((c>=71&&c<=77)||c===85||c===86)return 'snow';
+  if((c>=51&&c<=67)||(c>=80&&c<=82)||c>=95||w.rain>0)return 'rain';
+  if(w.t<=5)return 'cold';
+  if(w.t>=28)return 'hot';
+  return '';
+}
+function wxText(w){
+  if(!w)return '';
+  var c=w.code,k=wxKind(w);
+  var sky=k==='snow'?'눈':k==='rain'?'비':c===0||c===1?'맑음':c===2?'구름 조금':c===45||c===48?'안개':'흐림';
+  return sky+' '+Math.round(w.t)+'°';
+}
+function recReason(m){
+  var k=wxKind(wxNow()),t=m.tags,w=wxNow();
+  if(k==='rain'&&t.indexOf('s')>=0)return '비 오는 날이라 국물이 어울려요';
+  if(k==='snow'&&t.indexOf('s')>=0)return '눈 오는 날이라 뜨끈한 국물이 어울려요';
+  if(k==='cold'&&t.indexOf('s')>=0)return '쌀쌀한 날('+Math.round(w.t)+'°)이라 뜨끈한 국물이 어울려요';
+  if(k==='hot'&&t.indexOf('c')>=0)return '더운 날('+Math.round(w.t)+'°)이라 시원한 메뉴가 어울려요';
+  if(S.log.some(function(e){return e.id===m.id&&e.rate==='again';}))return '지난번에 또 먹겠다고 한 메뉴예요';
+  if(m.r&&m.r.min<=10)return m.r.min+'분이면 만들 수 있어요';
+  if(m.r&&m.r.isNew)return '익숙한 재료로 만드는 새로운 메뉴예요';
+  return S.log.length?'최근에 안 먹은 메뉴예요':'';
+}
+function recPick(meal,seen){
+  var pool=meal==='n'?'d':meal,k=wxKind(wxNow());
+  var recent={},never={};
+  S.log.slice(0,5).forEach(function(e){recent[e.id]=1;});
+  S.log.slice().reverse().forEach(function(e){if(e.rate==='never')never[e.id]=1;else if(e.rate)delete never[e.id];});
+  var all=Object.keys(MM).map(function(id){return MM[id];}).filter(function(m){return m.meals.indexOf(pool)>=0&&!never[m.id];});
+  var c=all.filter(function(m){return seen.indexOf(m.id)<0&&!recent[m.id];});
+  if(!c.length)c=all.filter(function(m){return seen.indexOf(m.id)<0;});
+  if(!c.length)c=all;
+  /* 가중치를 준 제비뽑기: 날씨에 맞는 메뉴가 더 자주 나오되, 그것만 나오지는 않게 한다. */
+  var ws=c.map(function(m){
+    var t=m.tags,w=1;
+    if((k==='rain'||k==='snow'||k==='cold')&&t.indexOf('s')>=0)w*=2.5;
+    if(k==='hot'&&t.indexOf('c')>=0)w*=3;
+    if(k==='hot'&&t.indexOf('s')>=0)w*=0.4;
+    if(meal==='n'&&(t.indexOf('n')>=0||(m.r&&m.r.min<=10)))w*=2.5;
+    if(S.log.some(function(e){return e.id===m.id&&e.rate==='again';}))w*=1.5;
+    return w;
   });
-  h+=msgTag();
-  h+='<div class="card"><h3><span>이번 식단</span><a href="#plan">고치기</a></h3><div class="week">';
-  for(var d=0;d<S.days;d++){
-    var names=S.plan.filter(function(s){return s.day===d;}).map(function(s){return RM[s.id].name;}).join(', ');
-    h+='<div class="'+(d<now?'past':d===now?'now':'')+'"><span>'+dayLabel(d).w+'</span><span>'+names+'</span></div>';
+  var sum=ws.reduce(function(a,b){return a+b;},0),x=Math.random()*sum,best=c[c.length-1];
+  for(var q=0;q<c.length;q++){x-=ws[q];if(x<=0){best=c[q];break;}}
+  return best.id;
+}
+/* S.rec={day, meal, id, seen[], done}. 날짜나 끼니가 바뀌면 새로 고른다. 장을 봐 둔 식단이 있으면 그 메뉴를 먼저 내놓는다. */
+function recNow(){
+  var meal=nowMeal(),d=day0();
+  if(S.rec&&S.rec.day===d&&S.rec.meal===meal&&MM[S.rec.id])return S.rec;
+  var id='',why='';
+  if(S.shopped&&meal!=='n'){
+    var ti=todayIdx(),sl=S.plan.filter(function(s){return s.day===ti&&s.meal===meal;})[0];
+    if(sl&&!S.log.some(function(e){return e.id===sl.id&&sameDay(e.t,Date.now());})){id=sl.id;why='장 봐 둔 재료로 바로 만들 수 있어요';}
   }
-  h+='</div></div>';
-  if(S.shopped){
-    h+='<div class="strip"><p>장보기 완료<b>재료는 사 뒀어요</b></p><button class="btn" data-act="newweek">다음 식단 짜기</button></div>';
+  if(!id)id=recPick(meal,[]);
+  S.rec={day:d,meal:meal,id:id,seen:[id],done:'',why:why};
+  save();
+  return S.rec;
+}
+function recNext(){
+  var r=recNow();
+  var pool=r.meal==='n'?'d':r.meal,n=Object.keys(MM).filter(function(id){return MM[id].meals.indexOf(pool)>=0;}).length;
+  if(r.seen.length>=n)r.seen=[r.id];
+  r.id=recPick(r.meal,r.seen);r.seen.push(r.id);r.done='';r.why='';
+  save();
+}
+function mapLinks(name){
+  var q=encodeURIComponent(name);
+  return '<a class="btn wide" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/'+q+'">카카오맵에서 근처 '+name+' 찾기</a>'+
+         '<a class="btn wide" target="_blank" rel="noopener" href="https://map.naver.com/p/search/'+q+'">네이버 지도에서 찾기</a>';
+}
+function viewToday(){
+  var rec=recNow(),m=MM[rec.id],L=dayLabel(todayIdx()),w=wxNow(),why=rec.why||recReason(m);
+  var h='<p class="sub" style="margin-bottom:-14px">'+L.md+' '+L.w+'요일'+(w?' · '+wxText(w):'')+'</p>';
+  h+='<div class="stack"><div><p class="lab">'+MEALQ[rec.meal]+(m.r&&m.r.isNew?' <span class="tag">새 메뉴</span>':'')+'</p><h2 class="dish">'+m.name+'</h2>'+(why?'<p class="sub" style="margin-top:6px">'+why+'</p>':'')+'</div>';
+  if(m.r)h+='<div class="nums"><div><small>걸리는 시간</small><b>'+m.r.min+'분</b></div><div><small>난이도</small><b>'+m.r.level+'</b></div><div><small>재료</small><b>'+m.r.ing.length+'가지</b></div></div>';
+  if(rec.done==='out'){
+    h+='<p class="msg" role="status">'+m.name+'(으)로 정했어요. 기록에도 남겼어요.</p>';
+    h+='<button class="btn primary wide tall" data-act="ncopy" id="ncopyBtn">메뉴 이름 복사하기</button>'+mapLinks(m.name);
+    h+='<p class="note">배달 앱을 열어 붙여 넣으면 바로 검색할 수 있어요. 배달 앱을 검색 화면으로 바로 여는 것은 아직 안 됩니다.</p>';
+    h+='<button class="textlink" data-act="alt">마음이 바뀌었어요 · 다른 거 추천</button>';
   }else{
-    h+='<div class="strip"><p>아직 장을 안 봤어요<b>재료 '+t.list.length+'개 · 약 '+won(t.sum)+'</b></p><a href="#shop">장보기 →</a></div>';
+    h+='<div class="row">'+(m.r?'<button class="btn primary tall" style="flex:1" data-act="open" data-id="'+m.id+'">해 먹기</button>':'')+
+       '<button class="btn tall'+(m.r?'':' primary')+'" style="flex:1" data-act="order">'+(m.r?'시켜 먹기':'이걸로 시켜 먹기')+'</button></div>';
+    h+='<button class="btn wide tall" data-act="alt">다른 거 추천</button>';
   }
+  h+='</div>'+msgTag();
+  if(!w)h+='<div class="strip"><p>날씨를 반영할까요?<b style="font-size:15px;font-weight:600">비 오는 날엔 국물처럼 골라 드려요</b></p><button class="btn" data-act="wx" id="wxBtn">위치 허용</button></div>';
+  h+='<div class="card"><h3><span>이번 식단</span><a href="#plan">보기</a></h3><p class="sub" style="padding-top:10px">일주일 치를 미리 정하고 한 번에 장을 보고 싶을 때 쓰세요.'+(S.shopped?' 지금 장을 봐 둔 식단이 있어요.':'')+'</p></div>';
+  if(w)h+='<p class="note">날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 위치는 날씨를 받는 데만 쓰고 대략적인 값(약 10km 단위)만 보냅니다.</p>';
   return h;
+}
+/* 날씨 받기: 위치는 소수 첫째 자리까지만(약 10km) 써서 Open-Meteo에 보낸다. 실패하면 조용히 날씨 없이 추천한다. */
+function wxFetch(){
+  if(!S.loc||typeof fetch==='undefined')return;
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+S.loc[0]+'&longitude='+S.loc[1]+'&current=temperature_2m,precipitation,weather_code&timezone=auto')
+    .then(function(r){return r.json();})
+    .then(function(j){
+      var c=j&&j.current;if(!c||typeof c.temperature_2m!=='number')return;
+      S.wx={t:c.temperature_2m,code:c.weather_code,rain:c.precipitation||0,at:Date.now()};save();
+      if($('sheet').hidden&&route()==='today')render();
+    }).catch(function(){});
+}
+function wxAsk(){
+  var b=$('wxBtn'),fail=function(){if(b)b.textContent='위치를 못 받았어요';};
+  if(!navigator.geolocation){fail();return;}
+  if(b)b.textContent='받는 중…';
+  navigator.geolocation.getCurrentPosition(function(p){
+    S.loc=[Math.round(p.coords.latitude*10)/10,Math.round(p.coords.longitude*10)/10];save();wxFetch();
+  },fail,{maximumAge:36e5,timeout:10000});
 }
 function viewShop(){
   var t=totals();
@@ -597,11 +707,11 @@ function openSheet(id){
 var C={id:null,i:0,on:false};
 var RATE={again:'또 먹을래요',soso:'그저 그랬어요',never:'다신 안 해요'};
 function sameDay(a,b){var x=new Date(a),y=new Date(b);return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth()&&x.getDate()===y.getDate();}
-function record(id){S.log.unshift({id:id,t:Date.now(),rate:'',photo:''});if(S.log.length>60)S.log.length=60;save();}
+function record(id,out){S.log.unshift({id:id,t:Date.now(),rate:'',photo:'',out:out?1:0});if(S.log.length>60)S.log.length=60;save();}
 function renderDone(){
   stopTimer();wake(false);C.on=false;
   var e=S.log[0],r=RM[e.id];
-  var h='<h2>잘 먹겠습니다! 기록했어요</h2><p class="sub">'+r.name+'은(는) 다음 식단에서 한동안 쉬어 갑니다.</p>';
+  var h='<h2>잘 먹겠습니다! 기록했어요</h2><p class="sub">'+r.name+'은(는) 추천에서 한동안 쉬어 갑니다.</p>';
   h+='<div class="card stack"><h3>사진 남기기 (선택)</h3>';
   if(e.photo){
     h+='<img class="photo" src="'+e.photo+'" alt="'+r.name+' 완성 사진">';
@@ -638,11 +748,11 @@ function takePhoto(file){
 }
 function viewLog(){
   var h='<div class="head"><h2>먹은 기록</h2>';
-  if(!S.log.length)return h+'<p class="sub">아직 기록이 없어요. 요리 모드에서 마지막에 「다 만들었어요」를 누르면 여기에 쌓입니다.</p></div><a class="btn" href="#today" style="align-self:flex-start">오늘 메뉴 보기</a>';
-  h+='<p class="sub">최근에 먹은 메뉴는 다음 식단에서 쉬어 가고, 평가는 추천에 반영돼요.</p></div><div class="slots">';
+  if(!S.log.length)return h+'<p class="sub">아직 기록이 없어요. 요리 모드에서 「다 만들었어요」를 누르거나 추천에서 「시켜 먹기」를 누르면 여기에 쌓입니다.</p></div><a class="btn" href="#today" style="align-self:flex-start">오늘 메뉴 보기</a>';
+  h+='<p class="sub">최근에 먹은 메뉴는 추천에서 한동안 쉬어 가고, 평가는 추천에 반영돼요.</p></div><div class="slots">';
   S.log.forEach(function(e){
-    var r=RM[e.id],d=new Date(e.t);
-    h+='<div class="logrow"><span class="when"><b>'+(d.getMonth()+1)+'.'+d.getDate()+'</b>'+DAYN[d.getDay()]+'요일</span><span class="nm">'+r.name+(e.rate?'<br><span class="tag'+(e.rate==='again'?' ok':e.rate==='never'?' warn':' plain')+'">'+RATE[e.rate]+'</span>':'')+'</span>'+
+    var r=MM[e.id],d=new Date(e.t);
+    h+='<div class="logrow"><span class="when"><b>'+(d.getMonth()+1)+'.'+d.getDate()+'</b>'+DAYN[d.getDay()]+'요일</span><span class="nm">'+r.name+(e.out?' <span class="tag plain">시켜 먹음</span>':'')+(e.rate?'<br><span class="tag'+(e.rate==='again'?' ok':e.rate==='never'?' warn':' plain')+'">'+RATE[e.rate]+'</span>':'')+'</span>'+
        (e.photo?'<img src="'+e.photo+'" alt="'+r.name+' 완성 사진">':'')+'</div>';
   });
   return h+'</div>';
@@ -745,7 +855,7 @@ function listText(){
 }
 function route(){
   var h=(location.hash||'').replace('#','');
-  if(['today','plan','shop','log'].indexOf(h)<0)h=S.shopped?'today':'plan';
+  if(['today','plan','shop','log'].indexOf(h)<0)h='today';
   return h;
 }
 function render(){
@@ -764,7 +874,7 @@ document.addEventListener('click',function(e){
   if(act==='close'){askClose();return;}
   if(act==='cook'){stopTimer();C={id:el.getAttribute('data-id'),i:0,on:true};renderCook();return;}
   if(act==='cprev'){C.i=Math.max(0,C.i-1);renderCook();return;}
-  if(act==='cnext'){if(C.i>=RM[C.id].steps.length){record(C.id);renderDone();return;}C.i++;renderCook();return;}
+  if(act==='cnext'){if(C.i>=RM[C.id].steps.length){record(C.id);if(S.rec&&S.rec.id===C.id)S.rec.done='cook';renderDone();return;}C.i++;renderCook();return;}
   if(act==='rate'){S.log[0].rate=el.getAttribute('data-r');save();renderDone();return;}
   if(act==='timer'){startTimer(parseInt(el.getAttribute('data-sec'),10),el.getAttribute('data-label'));return;}
   if(act==='tstop'){stopTimer();return;}
@@ -797,6 +907,14 @@ document.addEventListener('click',function(e){
   }
   if(act==='skip'){var sid=el.getAttribute('data-id');S.skip[sid]=true;delete S.got[sid];S.undo=sid;}
   if(act==='unskip'){delete S.skip[el.getAttribute('data-id')];S.undo='';}
+  if(act==='alt'){recNext();S.msg='';}
+  if(act==='order'){var rc=recNow();if(!rc.done){rc.done='out';record(rc.id,true);}S.msg='';}
+  if(act==='wx'){wxAsk();return;}
+  if(act==='ncopy'){
+    var nd=function(ok){var b=$('ncopyBtn');if(b)b.textContent=ok?'복사했어요. 배달 앱에 붙여 넣으세요':'복사가 막혀 있어요';};
+    try{navigator.clipboard.writeText(MM[recNow().id].name).then(function(){nd(true);},function(){nd(false);});}catch(err){nd(false);}
+    return;
+  }
   if(act==='fit'){fit();}
   if(act==='meal'){
     var m=el.getAttribute('data-m'),i=S.meals.indexOf(m);
@@ -831,8 +949,10 @@ document.addEventListener('visibilitychange',function(){
   if(C.on)wake(true);
   if(TM.end)tick();
   if($('sheet').hidden)render();
+  if(S.loc&&!wxNow())wxFetch();
 });
 save();render();
+if(S.loc&&!wxNow())wxFetch();
 </script>
 </body>
 </html>
