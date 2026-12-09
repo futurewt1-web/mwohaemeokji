@@ -1105,7 +1105,14 @@ document.addEventListener('click',function(e){
   if(act==='wx'){wxAsk();return;}
   if(act==='ncopy'){
     var nd=function(ok){var b=$('ncopyBtn');if(b)b.textContent=ok?(isAndroid()?'복사했어요. 배민 검색창에 붙여 넣으세요':'복사했어요. 배달 앱에 붙여 넣으세요'):'복사가 막혀 있어요';};
-    try{navigator.clipboard.writeText(MM[recNow().id].name).then(function(){nd(true);},function(){nd(false);});}catch(err){nd(false);}
+    /* 배민으로 넘어가기 전에 복사가 끝나 있어야 해서, 곧바로 끝나는 옛 방식으로 먼저 복사하고 안 되면 새 방식을 쓴다. */
+    var nm=MM[recNow().id].name,cp=false;
+    try{
+      var ta=document.createElement('textarea');ta.value=nm;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,nm.length);cp=document.execCommand('copy');document.body.removeChild(ta);
+    }catch(err){cp=false;}
+    if(cp)nd(true);
+    else try{navigator.clipboard.writeText(nm).then(function(){nd(true);},function(){nd(false);});}catch(err){nd(false);}
     return;
   }
   if(act==='fit'){fit();}
