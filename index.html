@@ -480,11 +480,56 @@ var OUT=[
 ['o_bibimbap','비빔밥','ld','l','비빔밥'],['o_salad','샐러드','bld','cl','샐러드'],['o_sandwich','샌드위치','bl','l','샌드위치'],
 ['o_jjimdak','찜닭','d','p','찜닭'],['o_dakbal','닭발','d','pn','닭발'],['o_gopchang','곱창','d','fn','곱창'],
 ['o_burrito','부리또','ld','','부리또'],['o_jpcurry','일본식 카레','ld','','카레'],['o_cream','크림 파스타','ld','','파스타'],
-['o_agu','아구찜','d','p','아구찜'],['o_yangkkochi','양꼬치','d','fn','양꼬치']
+['o_agu','아구찜','d','p','아구찜'],['o_yangkkochi','양꼬치','d','fn','양꼬치'],
+/* 새로운 메뉴: 여섯째 칸(한 줄 설명)이 있으면 "새로운 메뉴"로 다룬다. 뻔한 메뉴만 나온다는 평 때문에 넣음(2026-12-09). 근처에 파는 곳이 없으면 2단계 기능이 알아서 뺀다. */
+['o_taco','타코','ld','','타코','또띠아에 고기와 채소를 올려 싸 먹는 멕시코 음식'],
+['o_mazesoba','마제소바','ld','','마제소바','국물 없이 양념과 고명을 비벼 먹는 일본식 면'],
+['o_tantan','탄탄면','ld','sp','탄탄면','고소한 참깨와 매콤한 고추기름 국물의 면'],
+['o_katsudon','가츠동','ld','f','덮밥','돈가스를 달걀과 함께 졸여 밥에 올린 덮밥'],
+['o_oyakodon','오야코동','ld','','덮밥','닭고기와 달걀을 달큰하게 졸여 올린 덮밥'],
+['o_soba','메밀소바','ld','c','메밀소바','차가운 장국에 메밀면을 적셔 먹는 면'],
+['o_okonomi','오코노미야키','d','fn','오코노미야키','양배추 반죽에 고기와 해물을 넣어 철판에 부친 일본식 부침'],
+['o_yakitori','야키토리','d','n','야키토리','닭고기를 부위별로 꼬치에 꿰어 구운 일본식 꼬치'],
+['o_kaisendon','카이센동','ld','c','카이센동','여러 가지 회를 밥 위에 올린 일본식 해산물 덮밥'],
+['o_gyukatsu','규카츠','d','f','규카츠','소고기를 겉만 튀겨 작은 화로에 익혀 먹는 일본식 커틀릿'],
+['o_unadon','장어덮밥','d','','장어덮밥','양념해 구운 장어를 밥 위에 올린 덮밥'],
+['o_shabu','샤브샤브','d','s','샤브샤브','끓는 육수에 얇은 고기와 채소를 데쳐 먹는 요리'],
+['o_sukiyaki','스키야키','d','s','스키야키','달큰한 간장 국물에 소고기를 익혀 날달걀에 찍어 먹는 전골'],
+['o_hotpot','훠궈','d','sp','훠궈','맵거나 순한 육수에 고기와 채소를 담가 익혀 먹는 중국식 샤브샤브'],
+['o_kkwobaro','꿔바로우','d','f','꿔바로우','찹쌀 반죽으로 넓적하게 튀긴 새콤달콤한 중국식 탕수육'],
+['o_dimsum','딤섬','ld','l','딤섬','한입 크기로 쪄 낸 중국식 만두 요리'],
+['o_beefnoodle','우육면','ld','s','우육면','진한 소고기 국물에 말아 낸 중국·대만식 면'],
+['o_padthai','팟타이','ld','','태국음식','쌀국수를 새우, 숙주와 새콤달콤하게 볶은 태국 볶음면'],
+['o_tomyum','똠얌꿍','d','sp','태국음식','새우를 넣어 맵고 시큼하게 끓인 태국 국물 요리'],
+['o_pupad','푸팟퐁커리','d','','태국음식','튀긴 게를 달걀과 커리로 부드럽게 볶은 태국 요리'],
+['o_buncha','분짜','ld','c','분짜','구운 돼지고기와 쌀국수를 새콤달콤한 소스에 적셔 먹는 베트남 음식'],
+['o_banhmi','반미','ld','l','반미','바게트에 고기와 절인 채소를 넣은 베트남식 샌드위치'],
+['o_nasi','나시고렝','ld','','나시고렝','달큰한 간장 소스로 볶은 인도네시아식 볶음밥'],
+['o_curry','인도 커리와 난','ld','','인도커리','향신료로 끓인 커리를 화덕에 구운 빵(난)에 찍어 먹는 음식'],
+['o_tandoori','탄두리 치킨','d','','인도커리','요거트와 향신료에 재워 화덕에 구운 인도식 닭구이'],
+['o_poke','포케','ld','cl','포케','밥이나 채소 위에 생선회와 토핑을 올려 비벼 먹는 하와이식 한 그릇'],
+['o_handburger','수제버거','ld','f','수제버거','두툼한 패티를 주문 받고 구워 내는 버거'],
+['o_gnocchi','뇨끼','ld','','뇨끼','감자 반죽을 빚어 삶아 소스에 버무린 이탈리아 요리'],
+['o_lasagna','라자냐','d','f','라자냐','넓적한 면과 고기 소스, 치즈를 층층이 쌓아 구운 이탈리아 요리'],
+['o_gambas','감바스','d','n','감바스','새우와 마늘을 올리브유에 끓여 빵과 먹는 스페인 요리'],
+['o_kebab','케밥','ld','','케밥','구운 고기를 얇게 썰어 빵에 싸 먹는 튀르키예 음식'],
+['o_nakgopsae','낙곱새','d','sp','낙곱새','낙지, 곱창, 새우를 매콤하게 끓여 밥에 비벼 먹는 부산식 전골'],
+['o_jjukkumi','쭈꾸미볶음','d','p','쭈꾸미','쭈꾸미를 매콤하게 볶아 쌈이나 밥과 먹는 요리'],
+['o_gopdori','곱도리탕','d','sp','곱도리탕','닭볶음탕에 곱창을 넣어 매콤하게 끓인 요리'],
+['o_dakhanmari','닭한마리','d','s','닭한마리','닭 한 마리를 통째로 끓여 먹고 칼국수로 마무리하는 전골'],
+['o_yanggalbi','양갈비','d','fn','양갈비','양의 갈비 부위를 숯불에 구워 먹는 요리'],
+['o_makguksu','막국수','ld','c','막국수','메밀면을 양념이나 동치미 국물에 말아 먹는 강원도식 국수'],
+['o_mulhoe','물회','ld','c','물회','회와 채소를 새콤하고 차가운 육수에 말아 먹는 요리'],
+['o_yukhoebap','육회비빔밥','ld','c','육회비빔밥','양념한 생소고기를 올린 비빔밥'],
+['o_kkomak','꼬막비빔밥','ld','','꼬막비빔밥','양념한 꼬막 살을 듬뿍 올려 비벼 먹는 밥'],
+['o_deulkkae','들깨칼국수','ld','s','칼국수','들깨를 갈아 넣어 고소하고 걸쭉한 칼국수'],
+['o_sotbap','솥밥','ld','','솥밥','1인용 솥에 재료를 올려 갓 지은 밥']
 ];
+/* 새로운 메뉴가 나올 몫: 처음엔 세 번에 한 번쯤, 「다른 거 추천」을 누를수록 늘어난다(최대 0.7). n 은 지금까지 누른 횟수. */
+function novelShare(n){return Math.min(0.7,0.33+0.1*Math.max(0,n));}
 var MM={},GN={};
 R.forEach(function(r){MM[r.id]={id:r.id,name:r.name,meals:r.meals,r:r,g:r.id,tags:(r.cat==='stew'||r.id==='ramen'?'s':'')+(r.cat==='fry'?'f':'')+(r.cat==='light'?'l':'')+(r.id==='tteokbokki'?'p':'')};});
-OUT.forEach(function(a){MM[a[0]]={id:a[0],name:a[1],meals:a[2],out:true,tags:a[3],g:a[4]};});
+OUT.forEach(function(a){MM[a[0]]={id:a[0],name:a[1],meals:a[2],out:true,tags:a[3],g:a[4],nv:!!a[5],desc:a[5]||''};});
 Object.keys(MM).forEach(function(id){GN[MM[id].g]=(GN[MM[id].g]||0)+1;});
 S.log=S.log.filter(function(e){return MM[e.id];});
 function josa(w,a,b){var c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b);}
@@ -542,6 +587,15 @@ function recPick(meal,seen,ng,only){
     if(S.log.some(function(e){return e.id===m.id&&e.rate==='again';}))w*=1.5;
     return w;
   });
+  /* 새로운 메뉴와 익숙한 메뉴의 몫을 맞춘다. 같은 종류 안에서 고를 때(only)는 건드리지 않는다. 근처에 없어서 자동으로 넘어간 횟수(skip)는 누른 횟수로 치지 않는다. */
+  if(!only){
+    var wn=0,wf=0;
+    c.forEach(function(m,i){if(m.nv)wn+=ws[i];else wf+=ws[i];});
+    if(wn>0&&wf>0){
+      var p=novelShare(seen.length-((S.rec&&S.rec.skip)||0)),f=p*wf/((1-p)*wn);
+      c.forEach(function(m,i){if(m.nv)ws[i]*=f;});
+    }
+  }
   var sum=ws.reduce(function(a,b){return a+b;},0),x=Math.random()*sum,best=c[c.length-1];
   for(var q=0;q<c.length;q++){x-=ws[q];if(x<=0){best=c[q];break;}}
   return best.id;
@@ -672,7 +726,7 @@ function locRefresh(){
 function viewToday(){
   var rec=recNow(),m=MM[rec.id],L=dayLabel(todayIdx()),w=wxNow(),why=rec.why||recReason(m);
   var h=(rec.done==='out'?'<button class="back" data-act="undo" aria-label="다시 고르기">← 다시 고르기</button>':'')+'<p class="sub" style="margin-bottom:-14px">'+L.md+' '+L.w+'요일'+(w?' · '+wxText(w):'')+'</p>';
-  h+='<div class="stack"><div><p class="lab">'+MEALQ[rec.meal]+(m.r&&m.r.isNew?' <span class="tag">새 메뉴</span>':'')+'</p><h2 class="dish">'+m.name+'</h2>'+(why?'<p class="sub" style="margin-top:6px">'+why+'</p>':'')+'</div>';
+  h+='<div class="stack"><div><p class="lab">'+MEALQ[rec.meal]+(m.r&&m.r.isNew?' <span class="tag">새 메뉴</span>':'')+(m.nv?' <span class="tag">새로운 메뉴</span>':'')+'</p><h2 class="dish">'+m.name+'</h2>'+(m.desc?'<p style="margin-top:8px;font-size:15.5px">'+m.desc+'</p>':'')+(why?'<p class="sub" style="margin-top:6px">'+why+'</p>':'')+'</div>';
   if(m.r)h+='<div class="nums"><div><small>걸리는 시간</small><b>'+m.r.min+'분</b></div><div><small>난이도</small><b>'+m.r.level+'</b></div><div><small>재료</small><b>'+m.r.ing.length+'가지</b></div></div>';
   h+=nearLine(rec,m);
   if(rec.done==='out'){
