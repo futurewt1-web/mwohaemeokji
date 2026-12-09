@@ -724,8 +724,9 @@ function locRefresh(){
   navigator.geolocation.getCurrentPosition(function(p){locSet(p);save();if($('sheet').hidden&&route()==='today')render();},function(){},{maximumAge:6e5,timeout:10000});
 }
 /* 배민 열기(안드로이드만): 안드로이드 크롬의 intent 주소로 설치된 앱을 연다. 배민 꾸러미 이름은 플레이스토어 주소의 com.sampleapp.
-   바로 안 열리면 플레이스토어의 배민 화면(「열기」 버튼)으로 간다. 배민의 검색 화면을 여는 공개된 방법은 찾지 못해 쓰지 않는다. */
-var BAEMIN='intent://#Intent;package=com.sampleapp;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=com.sampleapp')+';end';
+   꾸러미 이름만으로는 플레이스토어를 거쳐서(사용자 확인), 배민 앱의 고유 주소(baemin://, 공식 안내가 아니라 2019년 앱 분석 자료가 근거)로 먼저 열어 본다(사용자 결정 2026-12-09).
+   안 열리면 플레이스토어의 배민 화면(「열기」 버튼)으로 간다. 배민의 검색 화면을 여는 공개된 방법은 찾지 못해 쓰지 않는다. */
+var BAEMIN='intent://#Intent;scheme=baemin;package=com.sampleapp;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=com.sampleapp')+';end';
 function isAndroid(){return typeof navigator!=='undefined'&&/Android/i.test(navigator.userAgent||'');}
 function viewToday(){
   var rec=recNow(),m=MM[rec.id],L=dayLabel(todayIdx()),w=wxNow(),why=rec.why||recReason(m);
