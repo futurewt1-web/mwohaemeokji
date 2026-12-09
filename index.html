@@ -723,6 +723,10 @@ function locRefresh(){
   if(S.loc2&&Date.now()-(S.locAt||0)<18e5)return;
   navigator.geolocation.getCurrentPosition(function(p){locSet(p);save();if($('sheet').hidden&&route()==='today')render();},function(){},{maximumAge:6e5,timeout:10000});
 }
+/* 배민 열기(안드로이드만): 안드로이드 크롬의 intent 주소로 설치된 앱을 연다. 배민 꾸러미 이름은 플레이스토어 주소의 com.sampleapp.
+   바로 안 열리면 플레이스토어의 배민 화면(「열기」 버튼)으로 간다. 배민의 검색 화면을 여는 공개된 방법은 찾지 못해 쓰지 않는다. */
+var BAEMIN='intent://#Intent;package=com.sampleapp;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=com.sampleapp')+';end';
+function isAndroid(){return typeof navigator!=='undefined'&&/Android/i.test(navigator.userAgent||'');}
 function viewToday(){
   var rec=recNow(),m=MM[rec.id],L=dayLabel(todayIdx()),w=wxNow(),why=rec.why||recReason(m);
   var h=(rec.done==='out'?'<button class="back" data-act="undo" aria-label="다시 고르기">← 다시 고르기</button>':'')+'<p class="sub" style="margin-bottom:-14px">'+L.md+' '+L.w+'요일'+(w?' · '+wxText(w):'')+'</p>';
@@ -731,8 +735,8 @@ function viewToday(){
   h+=nearLine(rec,m);
   if(rec.done==='out'){
     h+='<p class="msg" role="status">'+m.name+'(으)로 정했어요. 기록에도 남겼어요.</p>';
-    h+='<button class="btn primary wide tall" data-act="ncopy" id="ncopyBtn">메뉴 이름 복사하기</button>'+mapLinks(m.out?m.g:m.name);
-    h+='<p class="note">배달 앱을 열어 붙여 넣으면 바로 검색할 수 있어요. 배달 앱을 검색 화면으로 바로 여는 것은 아직 안 됩니다.</p>';
+    h+=(isAndroid()?'<a class="btn primary wide tall" data-act="ncopy" id="ncopyBtn" href="'+BAEMIN+'">이름 복사하고 배민 열기</a>':'<button class="btn primary wide tall" data-act="ncopy" id="ncopyBtn">메뉴 이름 복사하기</button>')+mapLinks(m.out?m.g:m.name);
+    h+='<p class="note">'+(isAndroid()?'배민이 열리면 검색창에 붙여 넣으세요. 검색 화면까지 바로 여는 것은 아직 안 됩니다.':'배달 앱을 열어 붙여 넣으면 바로 검색할 수 있어요. 배달 앱을 검색 화면으로 바로 여는 것은 아직 안 됩니다.')+'</p>';
     h+='<button class="btn wide tall" data-act="alt">다른 거 추천</button>';
   }else{
     h+='<div class="row">'+(m.r?'<button class="btn primary tall" style="flex:1" data-act="open" data-id="'+m.id+'">해 먹기</button>':'')+
@@ -1099,7 +1103,7 @@ document.addEventListener('click',function(e){
   if(act==='order'){var rc=recNow();if(!rc.done){rc.done='out';record(rc.id,true);}S.msg='';}
   if(act==='wx'){wxAsk();return;}
   if(act==='ncopy'){
-    var nd=function(ok){var b=$('ncopyBtn');if(b)b.textContent=ok?'복사했어요. 배달 앱에 붙여 넣으세요':'복사가 막혀 있어요';};
+    var nd=function(ok){var b=$('ncopyBtn');if(b)b.textContent=ok?(isAndroid()?'복사했어요. 배민 검색창에 붙여 넣으세요':'복사했어요. 배달 앱에 붙여 넣으세요'):'복사가 막혀 있어요';};
     try{navigator.clipboard.writeText(MM[recNow().id].name).then(function(){nd(true);},function(){nd(false);});}catch(err){nd(false);}
     return;
   }
