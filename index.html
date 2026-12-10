@@ -563,6 +563,46 @@ function recReason(m){
   if(m.r&&m.r.isNew)return '익숙한 재료로 만드는 새로운 메뉴예요';
   return S.log.length?'최근에 안 먹은 메뉴예요':'';
 }
+/* 취향 배우기(2026-12-10): 고른 메뉴와 넘긴 메뉴를 기억해 추천에 반영한다. 화면에는 드러내지 않는다(사용자 결정).
+   S.pref={g:{종류:점수}, t:{성격:점수}, at}. 고르면 종류·성격 +1, 넘기면 종류 -0.25·성격 -0.1(넘긴 것은 애매한 신호라 약하게).
+   점수는 30일마다 절반으로 줄어든다. 추천 가중치는 0.35배~3배 사이라서 아무리 넘겨도 완전히 사라지지 않는다.
+   S.ev=[{id, t, a(pick/skip), d 요일, k 날씨 종류, c 기온, meal}]: 나중에 요일·날씨 버릇을 배울 때 쓸 기록(지금은 쓰지 않음). 이 기기 안에만 저장. */
+var PREF_HALF=30*864e5;
+function prefNow(){
+  var p=S.pref||(S.pref={g:{},t:{},at:Date.now()}),dt=Date.now()-(p.at||0);
+  if(dt>36e5){
+    var f=Math.pow(0.5,dt/PREF_HALF);
+    [p.g,p.t].forEach(function(o){Object.keys(o).forEach(function(k){o[k]*=f;if(Math.abs(o[k])<0.02)delete o[k];});});
+    p.at=Date.now();
+  }
+  return p;
+}
+function prefTags(m){return (m.tags||'').replace(/n/g,'').split('');}
+function prefApply(m,pick,sign){
+  var p=prefNow(),dg=(pick?1:-0.25)*sign,dt=(pick?1:-0.1)*sign,cl=function(v){return Math.max(-3,Math.min(4,v));};
+  p.g[m.g]=cl((p.g[m.g]||0)+dg);
+  prefTags(m).forEach(function(t){p.t[t]=cl((p.t[t]||0)+dt);});
+}
+/* hot: 최근 36시간 안에 고른 종류. 어제 먹은 종류를 오늘 또 밀어 주지 않는다. */
+function prefMult(m,hot){
+  var p=S.pref;if(!p)return 1;
+  var G=p.g[m.g]||0,ts=prefTags(m),T=0;
+  ts.forEach(function(t){T+=p.t[t]||0;});if(ts.length)T/=ts.length;
+  if(hot&&hot[m.g]&&G>0)G=0;
+  return Math.max(0.35,Math.min(3,Math.exp(0.45*G+0.3*T)));
+}
+function evAdd(m,a){
+  var w=wxNow();S.ev=S.ev||[];
+  S.ev.push({id:m.id,t:Date.now(),a:a,d:new Date().getDay(),k:wxKind(w),c:w?Math.round(w.t):null,meal:nowMeal()});
+  if(S.ev.length>600)S.ev=S.ev.slice(-500);
+}
+function prefPick(r){var m=MM[r.id];if(!m||r.pk)return;prefApply(m,true,1);r.pk=1;evAdd(m,'pick');}
+function prefUnpick(r){
+  var m=MM[r.id];if(!m||!r.pk)return;
+  prefApply(m,true,-1);r.pk=0;
+  for(var i=(S.ev||[]).length-1;i>=0;i--){if(S.ev[i].id===m.id&&S.ev[i].a==='pick'){S.ev.splice(i,1);break;}}
+}
+function prefSkip(r){var m=MM[r.id];if(!m)return;prefUnpick(r);prefApply(m,false,1);evAdd(m,'skip');}
 /* seen: 이미 보여 준 메뉴, ng: 오늘 싫다고 한 종류(치킨 전체 등), only: 이 종류 안에서만 고르기 */
 function recPick(meal,seen,ng,only){
   var pool=meal==='n'?'d':meal,k=wxKind(wxNow());
@@ -578,8 +618,11 @@ function recPick(meal,seen,ng,only){
   if(!c.length)c=all;
   if(!c.length)return '';
   /* 가중치를 준 제비뽑기: 날씨에 맞는 메뉴가 더 자주 나오되 그것만 나오지는 않게 한다. 맛이 여러 개인 종류(치킨 4개)가 지나치게 자주 나오지 않게 나눈다. */
+  var hot={},t0=Date.now()-36*36e5;
+  (S.ev||[]).forEach(function(e){if(e.a==='pick'&&e.t>t0&&MM[e.id])hot[MM[e.id].g]=1;});
   var ws=c.map(function(m){
     var t=m.tags,w=1/Math.pow(GN[m.g]||1,0.7);
+    w*=prefMult(m,hot);
     if((k==='rain'||k==='snow'||k==='cold')&&t.indexOf('s')>=0)w*=2.5;
     if(k==='hot'&&t.indexOf('c')>=0)w*=3;
     if(k==='hot'&&t.indexOf('s')>=0)w*=0.4;
@@ -622,7 +665,7 @@ function recNext(same){
   if(!same&&r.ng.indexOf(g)<0)r.ng.push(g);
   r.id=recPick(r.meal,r.seen,r.ng,same?g:'')||r.id;
   if(r.seen.indexOf(r.id)<0)r.seen.push(r.id);
-  r.done='';r.why='';
+  r.done='';r.why='';r.pk=0;
   save();
 }
 function sibLeft(r){
@@ -1061,7 +1104,11 @@ document.addEventListener('click',function(e){
   var el=e.target.closest?e.target.closest('[data-act]'):null;
   if(!el)return;
   var act=el.getAttribute('data-act');
-  if(act==='open'){openSheet(el.getAttribute('data-id'));return;}
+  if(act==='open'){
+    var oid=el.getAttribute('data-id');
+    if(route()==='today'&&S.rec&&S.rec.id===oid&&!S.rec.done){prefPick(S.rec);save();}
+    openSheet(oid);return;
+  }
   if(act==='close'){askClose();return;}
   if(act==='cook'){stopTimer();C={id:el.getAttribute('data-id'),i:0,on:true};renderCook();return;}
   if(act==='cprev'){C.i=Math.max(0,C.i-1);renderCook();return;}
@@ -1098,10 +1145,10 @@ document.addEventListener('click',function(e){
   }
   if(act==='skip'){var sid=el.getAttribute('data-id');S.skip[sid]=true;delete S.got[sid];S.undo=sid;}
   if(act==='unskip'){delete S.skip[el.getAttribute('data-id')];S.undo='';}
-  if(act==='alt'){recNext();S.msg='';}
-  if(act==='alt2'){recNext(true);S.msg='';}
-  if(act==='undo'){var ru=recNow();if(ru.done==='out'){if(S.log[0]&&S.log[0].id===ru.id&&S.log[0].out)S.log.shift();ru.done='';}S.msg='';}
-  if(act==='order'){var rc=recNow();if(!rc.done){rc.done='out';record(rc.id,true);}S.msg='';}
+  if(act==='alt'){var ra=recNow();if(!ra.done)prefSkip(ra);recNext();S.msg='';} /* 이미 정한 뒤에 누른 것은 넘긴 것으로 치지 않는다(기록에도 남아 있으므로) */
+  if(act==='alt2'){prefUnpick(recNow());recNext(true);S.msg='';}
+  if(act==='undo'){var ru=recNow();prefUnpick(ru);if(ru.done==='out'){if(S.log[0]&&S.log[0].id===ru.id&&S.log[0].out)S.log.shift();ru.done='';}S.msg='';}
+  if(act==='order'){var rc=recNow();if(!rc.done){rc.done='out';record(rc.id,true);}prefPick(rc);S.msg='';}
   if(act==='wx'){wxAsk();return;}
   if(act==='ncopy'){
     var nd=function(ok){var b=$('ncopyBtn');if(b)b.textContent=ok?(isAndroid()?'복사했어요. 배민 검색창에 붙여 넣으세요':'복사했어요. 배달 앱에 붙여 넣으세요'):'복사가 막혀 있어요';};
